@@ -32,7 +32,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <SDL2/SDL_opengl.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <dlfcn.h>
+#endif
 
 #include "../renderer/tr_local.h"
 #include "../client/client.h"
@@ -322,8 +324,15 @@ static rserr_t GLW_SetMode(int mode, qboolean fullscreen)
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
     flags = SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN;
+#ifdef _WIN32
+    /* borderless fullscreen at desktop resolution: exclusive fullscreen
+       would switch the Windows display mode to r_mode (640x480 by default) */
+    if (fullscreen)
+        flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+#else
     if (fullscreen)
         flags |= SDL_WINDOW_FULLSCREEN;
+#endif
 
     sdl_window = SDL_CreateWindow("Quake III Arena",
                                   SDL_WINDOWPOS_CENTERED,
@@ -345,6 +354,16 @@ static rserr_t GLW_SetMode(int mode, qboolean fullscreen)
     SDL_GL_MakeCurrent(sdl_window, sdl_glctx);
     SDL_GL_SetSwapInterval(1); /* vsync on; set to 0 for uncapped */
 
+#ifdef _WIN32
+    /* the desktop-sized window ignores r_mode: render at its real size */
+    if (fullscreen) {
+        SDL_GL_GetDrawableSize(sdl_window, &glConfig.vidWidth, &glConfig.vidHeight);
+        glConfig.windowAspect = (float)glConfig.vidWidth / glConfig.vidHeight;
+        ri.Printf(PRINT_ALL, "...desktop fullscreen: %dx%d\n",
+                  glConfig.vidWidth, glConfig.vidHeight);
+    }
+#endif
+
     return RSERR_OK;
 }
 
@@ -354,6 +373,12 @@ void GLimp_Init(void)
     rserr_t err;
 
     ri.Printf(PRINT_ALL, "Initializing OpenGL display\n");
+
+#ifdef _WIN32
+    /* without this, Windows display scaling (125%, 150%...) stretches the
+       window and SDL reports a scaled-down desktop size */
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#endif
 
     if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         ri.Error(ERR_FATAL, "SDL_Init(SDL_INIT_VIDEO) failed: %s", SDL_GetError());
@@ -386,6 +411,13 @@ void GLimp_Init(void)
         break;
     }
 
+#ifdef _WIN32
+    /* win32/win_syscon.c's startup console holds the foreground; activate the
+       game window now, or hiding that console hands focus back to the terminal
+       and the game (and its intro) runs behind it */
+    SDL_RaiseWindow(sdl_window);
+#endif
+
     /* Populate glConfig with driver strings (use GL directly — QGL_LINKED
        macros are not active in this translation unit) */
     Q_strncpyz(glConfig.vendor_string,
@@ -403,7 +435,9 @@ void GLimp_Init(void)
     glConfig.deviceSupportsGamma = qfalse;
 
     /* Initialize signal handlers now that the window is up */
+#ifndef _WIN32
     InitSig();
+#endif
 }
 
 void GLimp_Shutdown(void)
@@ -421,10 +455,12 @@ void GLimp_Shutdown(void)
 
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 
+#ifndef _WIN32
     if (glw_state.OpenGLLib) {
         dlclose(glw_state.OpenGLLib);
         glw_state.OpenGLLib = NULL;
     }
+#endif
 }
 
 void GLimp_EndFrame(void)

@@ -440,7 +440,14 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 
 	// wide aspect ratio screens need to have the sides cleared
 	// unless they are displaying game renderings
+#ifdef _WIN32
+	// not during cinematics either: this clear is queued and runs at the end of the frame,
+	// after the cinematic was drawn immediately (RE_StretchRaw), so it would cover the
+	// video on a widescreen desktop fullscreen; the video is stretched over the whole screen
+	if ( cls.state != CA_ACTIVE && cls.state != CA_CINEMATIC ) {
+#else
 	if ( cls.state != CA_ACTIVE ) {
+#endif
 		if ( cls.glconfig.vidWidth * 480 > cls.glconfig.vidHeight * 640 ) {
 			re.SetColor( g_color_table[0] );
 			re.DrawStretchPic( 0, 0, cls.glconfig.vidWidth, cls.glconfig.vidHeight, 0, 0, 0, 0, cls.whiteShader );

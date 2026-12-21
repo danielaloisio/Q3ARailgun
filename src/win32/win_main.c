@@ -219,7 +219,11 @@ DIRECTORY SCANNING
 void Sys_ListFilteredFiles( const char *basedir, char *subdirs, char *filter, char **list, int *numfiles ) {
 	char		search[MAX_OSPATH], newsubdirs[MAX_OSPATH];
 	char		filename[MAX_OSPATH];
+#ifdef _WIN64
+	intptr_t	findhandle;	// _findfirst returns a pointer-sized handle
+#else
 	int			findhandle;
+#endif
 	struct _finddata_t findinfo;
 
 	if ( *numfiles >= MAX_FOUND_FILES - 1 ) {
@@ -290,7 +294,11 @@ char **Sys_ListFiles( const char *directory, const char *extension, char *filter
 	char		**listCopy;
 	char		*list[MAX_FOUND_FILES];
 	struct _finddata_t findinfo;
+#ifdef _WIN64
+	intptr_t	findhandle;	// _findfirst returns a pointer-sized handle
+#else
 	int			findhandle;
+#endif
 	int			flag;
 	int			i;
 
@@ -543,7 +551,11 @@ void * QDECL Sys_LoadDll( const char *name, char *fqpath , int (QDECL **entryPoi
 
 	*fqpath = 0 ;		// added 7/20/02 by T.Ray
 
+#ifdef _WIN64
+	Com_sprintf( filename, sizeof( filename ), "%sx86_64.dll", name );
+#else
 	Com_sprintf( filename, sizeof( filename ), "%sx86.dll", name );
+#endif
 
 #ifdef NDEBUG
 	timestamp = Sys_Milliseconds();
@@ -964,6 +976,11 @@ sysEvent_t Sys_GetEvent( void ) {
 		TranslateMessage (&msg);
       	DispatchMessage (&msg);
 	}
+
+#ifdef USE_SDL
+	// SDL owns the game window: translate its queued events into Quake events
+	Sys_SendKeyEvents();
+#endif
 
 	// check for console commands
 	s = Sys_ConsoleInput();

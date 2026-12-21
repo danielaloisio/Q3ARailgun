@@ -139,12 +139,20 @@ float	FloatSwap (const float *f);
 #define	CPUSTRING	"win-x86"
 #elif defined _M_ALPHA
 #define	CPUSTRING	"win-AXP"
+#elif defined _M_X64 || defined __x86_64__
+#define	CPUSTRING	"win-x86_64"
+#elif defined __i386__
+#define	CPUSTRING	"win-x86"
 #endif
 #else
 #ifdef _M_IX86
 #define	CPUSTRING	"win-x86-debug"
 #elif defined _M_ALPHA
 #define	CPUSTRING	"win-AXP-debug"
+#elif defined _M_X64 || defined __x86_64__
+#define	CPUSTRING	"win-x86_64-debug"
+#elif defined __i386__
+#define	CPUSTRING	"win-x86-debug"
 #endif
 #endif
 
@@ -152,9 +160,9 @@ float	FloatSwap (const float *f);
 
 static ID_INLINE short BigShort( short l) { return ShortSwap(l); }
 #define LittleShort
-static ID_INLINE int BigLong(int l) { LongSwap(l); }
+static ID_INLINE int BigLong(int l) { return LongSwap(l); }
 #define LittleLong
-static ID_INLINE float BigFloat(const float *l) { FloatSwap(l); }
+static ID_INLINE float BigFloat(const float *l) { return FloatSwap(l); }
 #define LittleFloat
 
 #define	PATH_SEP '\\'

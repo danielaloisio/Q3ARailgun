@@ -63,6 +63,11 @@ void	IN_DeactivateWin32Mouse( void);
 void	IN_Activate (qboolean active);
 void	IN_Frame (void);
 
+#ifdef USE_SDL
+// sdl/sdl_glimp.c: pumps SDL events into the Quake event queue
+void	Sys_SendKeyEvents (void);
+#endif
+
 // window procedure
 LONG WINAPI MainWndProc (
     HWND    hWnd,

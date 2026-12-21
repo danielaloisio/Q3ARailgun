@@ -158,6 +158,20 @@ if(NOT APPLE)
     list(APPEND PLATFORM_SRCS unix/linux_common.c)
 endif()
 
+if(WIN32)
+    enable_language(RC)
+    set(PLATFORM_SRCS
+        win32/win_main.c
+        win32/win_net.c
+        win32/win_shared.c
+        win32/win_syscon.c
+        win32/win_sdl.c
+        win32/winquake.rc
+        sdl/sdl_glimp.c
+        sdl/sdl_snd.c
+    )
+endif()
+
 add_executable(Q3ARailgun
     ${QCOMMON_SRCS}
     ${CLIENT_SRCS}
@@ -179,6 +193,25 @@ target_include_directories(Q3ARailgun PRIVATE
     ${OPENGL_INCLUDE_DIR}
 )
 
+if(WIN32)
+    set_target_properties(Q3ARailgun PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_compile_definitions(Q3ARailgun PRIVATE USE_SDL)
+    if(TARGET SDL2::SDL2)
+        add_custom_command(TARGET Q3ARailgun POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:Q3ARailgun>
+        )
+    endif()
+    target_link_libraries(Q3ARailgun PRIVATE
+        renderer
+        botlib
+        jpeg6
+        ${SDL2_LIBRARIES}
+        ${OPENGL_LIBRARIES}
+        winmm
+        wsock32
+    )
+else()
 target_link_libraries(Q3ARailgun PRIVATE
     renderer
     botlib
@@ -189,6 +222,7 @@ target_link_libraries(Q3ARailgun PRIVATE
     dl
     pthread
 )
+endif()
 
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "i.86|x86_64")
     target_compile_definitions(Q3ARailgun PRIVATE id386)

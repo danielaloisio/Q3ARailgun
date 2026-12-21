@@ -25,7 +25,17 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdio.h>
 
 #include "../renderer/tr_local.h"
+#ifndef _WIN32
 #include "../unix/unix_glw.h"
+#else
+/* matches the glwstate_t defined in sdl_glimp.c */
+typedef struct {
+    void   *OpenGLLib;
+    FILE   *log_fp;
+} glwstate_t;
+
+extern glwstate_t glw_state;
+#endif
 
 /* Extension function pointers are defined in renderer/tr_init.c.
    We just populate them here at QGL_Init time. */
