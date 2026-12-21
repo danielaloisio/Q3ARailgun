@@ -58,6 +58,8 @@ int Sys_Milliseconds (void)
 Sys_SnapVector
 ================
 */
+// MSVC x86 inline asm; other compilers (MinGW) get Sys_SnapVector from sdl/sdl_glimp.c
+#if defined(_MSC_VER) && defined(_M_IX86)
 long fastftol( float f ) {
 	static int tmp;
 	__asm fld f
@@ -92,6 +94,7 @@ void Sys_SnapVector( float *v )
 	*v = fastftol(*v);
 	*/
 }
+#endif
 
 
 /*
@@ -108,6 +111,8 @@ void Sys_SnapVector( float *v )
 **
 ** --------------------------------------------------------------------------------
 */
+// only used by the _M_IX86 path of Sys_GetProcessorId (MSVC x86 inline asm)
+#if defined(_MSC_VER) && defined(_M_IX86)
 static void CPUID( int func, unsigned regs[4] )
 {
 	unsigned regEAX, regEBX, regECX, regEDX;
@@ -231,6 +236,7 @@ static int IsMMX( void )
 		return qtrue;
 	return qfalse;
 }
+#endif
 
 int Sys_GetProcessorId( void )
 {

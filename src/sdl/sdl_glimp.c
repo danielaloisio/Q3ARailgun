@@ -32,7 +32,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <SDL2/SDL_opengl.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <dlfcn.h>
+#endif
 
 #include "../renderer/tr_local.h"
 #include "../client/client.h"
@@ -403,7 +405,9 @@ void GLimp_Init(void)
     glConfig.deviceSupportsGamma = qfalse;
 
     /* Initialize signal handlers now that the window is up */
+#ifndef _WIN32
     InitSig();
+#endif
 }
 
 void GLimp_Shutdown(void)
@@ -421,10 +425,12 @@ void GLimp_Shutdown(void)
 
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 
+#ifndef _WIN32
     if (glw_state.OpenGLLib) {
         dlclose(glw_state.OpenGLLib);
         glw_state.OpenGLLib = NULL;
     }
+#endif
 }
 
 void GLimp_EndFrame(void)
